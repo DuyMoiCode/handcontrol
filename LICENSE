@@ -1,0 +1,27 @@
+Copyright (c) 2026 Nguyễn Bá Duy. All rights reserved.
+
+Mã nguồn này được công khai để XEM và HỌC. Không cấp quyền nào khác ngoài
+những quyền nêu rõ dưới đây.
+
+## Được phép
+- Đọc, tải về, biên dịch cho mục đích cá nhân và học tập.
+- Trích dẫn đoạn ngắn kèm liên kết tới kho gốc.
+- Mở issue / gửi pull request đóng góp cho kho gốc.
+
+## KHÔNG được phép
+- Dùng cho mục đích thương mại (bán, cho thuê, kèm quảng cáo, dịch vụ trả phí).
+- Phát hành lại bản gốc hoặc bản sửa đổi (kể cả APK đã biên dịch) trên cửa hàng
+  ứng dụng, website tải app, hoặc kho khác.
+- Gỡ bỏ hoặc che giấu thông báo bản quyền, tên tác giả.
+- Dùng tên, biểu tượng (icon) hoặc nhãn "Hand Control" cho sản phẩm phái sinh.
+
+## Miễn trừ
+Phần mềm được cung cấp "NGUYÊN TRẠNG", không kèm bảo đảm nào. Tác giả không chịu
+trách nhiệm cho bất kỳ thiệt hại nào phát sinh từ việc sử dụng.
+
+## Thư viện bên thứ ba
+Kho này dùng các thư viện mã nguồn mở (AndroidX / Jetpack Compose, CameraX,
+MediaPipe Tasks, Haze, kotlinx-coroutines). Mỗi thư viện giữ nguyên giấy phép
+riêng của nó; xem tệp giấy phép tương ứng của từng dự án.
+
+Muốn xin quyền ngoài phạm vi trên: mở issue tại kho này.

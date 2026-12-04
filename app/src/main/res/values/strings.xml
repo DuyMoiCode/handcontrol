@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hand Control</string>
+    <string name="accessibility_label">Hand Control – bơm cử chỉ</string>
+    <string name="accessibility_summary">Chỉ dùng để gửi cử chỉ chạm/kéo thay cho ngón tay đang chạm màn hình.</string>
+    <string name="accessibility_description">Hand Control dùng dịch vụ trợ năng để gửi cử chỉ chạm, nhấn giữ và kéo lên màn hình khi bạn ra hiệu bằng tay trước camera. Ứng dụng không đọc nội dung màn hình, không đọc chữ bạn gõ, không gửi dữ liệu đi đâu.</string>
+</resources>
