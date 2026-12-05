@@ -361,7 +361,17 @@ private fun AppRoot(
                     logOn = !logOn
                     DiagnosticLogger.setEnabled(context, logOn)
                 },
-                onClear = { DiagnosticLogger.clear() }
+                onClear = { DiagnosticLogger.clear() },
+                appInfo = listOf(
+                    "Ứng dụng" to "Hand Control",
+                    "Phiên bản" to "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    "Gói" to BuildConfig.APPLICATION_ID,
+                    "Tác giả" to "Nguyễn Bá Duy",
+                    "Mã nguồn" to "github.com/DuyMoiCode/handcontrol",
+                    "Giấy phép" to "Xem/học · không thương mại",
+                    "Thiết bị" to "${Build.MANUFACTURER} ${Build.MODEL}",
+                    "Android" to "API ${Build.VERSION.SDK_INT} · ${Build.VERSION.RELEASE}"
+                )
             )
         }
                 }   // AnimatedContent

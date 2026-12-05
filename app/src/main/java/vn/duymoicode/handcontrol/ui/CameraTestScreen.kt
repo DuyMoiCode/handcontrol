@@ -180,16 +180,22 @@ fun CameraTestScreen(
         }
 
         Section("Hướng khung hình") {
-            InfoRow("Gương hình", if (transform.previewMirror) "bật" else "tắt", color = if (transform.previewMirror) Cyan else TextDim)
-            InfoRow("Lật khung xương", if (skeletonMirror) "bật" else "tắt", color = if (skeletonMirror) Cyan else TextDim)
-            InfoRow("Quay 180°", if (transform.rotate180) "bật" else "tắt", color = if (transform.rotate180) Cyan else TextDim)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionButton("Đổi Gương hình", onClick = onToggleMirror)
-                ActionButton("Đổi Lật xương", primary = true, onClick = onToggleSkeleton)
-            }
-            Row(Modifier.padding(top = 6.dp)) {
-                ActionButton("Đổi Quay 180°", onClick = onToggleRotate)
-            }
+            // Bấm thẳng vào từng dòng để bật/tắt — không cần nút riêng bên dưới.
+            ToggleRow(
+                label = "Gương hình",
+                checked = transform.previewMirror,
+                onChange = onToggleMirror
+            )
+            ToggleRow(
+                label = "Lật khung xương",
+                checked = skeletonMirror,
+                onChange = onToggleSkeleton
+            )
+            ToggleRow(
+                label = "Quay 180°",
+                checked = transform.rotate180,
+                onChange = onToggleRotate
+            )
             Text(
                 "Lật khung xương: bấm cho tới khi xương nằm đúng trên tay. Hình lộn ngược → " +
                     "Quay 180°. Gương hình chỉ đổi chiều hình, không ảnh hưởng xương.",

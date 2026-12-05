@@ -156,7 +156,8 @@ cargo ndk -t arm64-v8a -o ../../app/src/main/jniLibs build --release
 | Loại | Kết quả |
 |---|---|
 | Unit test (JVM) | **84/84 PASS** — 14 file test |
-| `assembleRelease` | PASS, APK ~26,5 MB, arm64-v8a, đã ký |
+| Phiên bản | **0.3.4** (build 34) |
+| `assembleRelease` | PASS, APK 26,65 MB, arm64-v8a, đã ký |
 | Emulator | **không chạy** — VPS không có KVM |
 | Máy thật | cần tự kiểm tra, xem `docs/DEVICE-TEST-CHECKLIST.md` |
 

@@ -8,12 +8,15 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -333,4 +337,69 @@ fun fmt2(v: Float): String = String.format(Locale.US, "%.2f", v)
 @Composable
 fun ProvideGlass(state: HazeState, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalHazeState provides state, content = content)
+}
+
+/**
+ * Dòng có công tắc: bấm cả dòng để đổi trạng thái, không cần nút riêng.
+ * Dùng cho các setting bật/tắt (gương, lật xương, quay 180°…).
+ */
+@Composable
+fun ToggleRow(
+    label: String,
+    checked: Boolean,
+    onChange: () -> Unit,
+    /** Chữ hiện bên phải công tắc. Mặc định "bật" / "tắt". */
+    onText: String = "bật",
+    offText: String = "tắt"
+) {
+    val tint by animateColorAsState(if (checked) Cyan else TextDim, tween(260), label = "toggleTint")
+    val fill by animateFloatAsState(
+        if (checked) 1f else 0f,
+        spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow),
+        label = "toggleFill"
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onChange
+            )
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = if (checked) TextWarm else TextDim)
+        Spacer(Modifier.weight(1f))
+        Text(
+            if (checked) onText else offText,
+            style = MaterialTheme.typography.bodySmall,
+            color = tint
+        )
+        Spacer(Modifier.width(8.dp))
+        // Rãnh công tắc
+        Box(
+            Modifier
+                .width(38.dp)
+                .height(21.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(Color.White.copy(alpha = 0.10f + 0.16f * fill))
+                .border(
+                    1.dp,
+                    if (checked) Cyan.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.16f),
+                    RoundedCornerShape(11.dp)
+                ),
+            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
+        ) {
+            // Núm công tắc
+            Box(
+                Modifier
+                    .padding(horizontal = 3.dp)
+                    .size(15.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (checked) Cyan else Color(0xFF7E8A95))
+            )
+        }
+    }
 }
