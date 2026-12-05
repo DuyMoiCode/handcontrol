@@ -87,6 +87,20 @@ object PointerSettings {
             .edit()?.putBoolean("standbyOn", on)?.apply()
     }
 
+    /**
+     * Con trỏ bật **thủ công** (không qua chế độ chờ) có đang bật không.
+     * Tách khỏi [isStandbyOn] vì hai chế độ loại trừ nhau nhưng phải nhớ riêng:
+     * - chờ: sống qua kill, camera tắt
+     * - thủ công: chỉ sống khi app còn, kill app là tắt
+     */
+    fun isPointerOn(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("pointerOn", false)
+
+    fun setPointerOn(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()?.putBoolean("pointerOn", on)?.apply()
+    }
+
     fun setDragGain(value: Float) =
         update { it.copy(dragGain = value.coerceIn(MIN_DRAG_GAIN, MAX_DRAG_GAIN)) }
 

@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -140,13 +141,21 @@ class MainActivity : ComponentActivity() {
         // Đồng bộ trạng thái thật với cấu hình đã lưu (tránh cảnh UI nói "tắt" mà service vẫn chạy,
         // hoặc ngược lại: đã bật chờ nhưng service đã bị ROM giết).
         val wantsStandby = PointerSettings.isStandbyOn(this)
+        val wantsPointer = PointerSettings.isPointerOn(this)
         val gateText = Phase0State.gate.value
         val gateHealthy = gateText.contains("chờ cảm biến") || gateText.contains("kích hoạt") ||
             gateText.contains("kiểm tra") || gateText.contains("cần mở app")
-        if (wantsStandby && (!HandPointerService.isRunning || !gateHealthy)) {
-            // App đang hiển thị nên được phép bật foreground service (giữ quyền camera).
-            HandPointerService.startStandby(this)
-        } else if (!wantsStandby && HandPointerService.isRunning) {
+        if (wantsStandby) {
+            if (!HandPointerService.isRunning || !gateHealthy) {
+                // App đang hiển thị nên được phép bật foreground service (giữ quyền camera).
+                HandPointerService.startStandby(this)
+            }
+        } else if (wantsPointer) {
+            // Con trỏ bật thủ công: service có thể đã chết (ROM kill) → bật lại con trỏ.
+            if (!HandPointerService.isRunning || !Phase0State.pointerRunning.value) {
+                HandPointerService.start(this)
+            }
+        } else if (HandPointerService.isRunning) {
             HandPointerService.stopStandby(this)
         }
         refreshTick++
@@ -181,6 +190,10 @@ private fun AppRoot(
     val pointerRunning by Phase0State.pointerRunning.collectAsState()
     // Khôi phục đúng trạng thái đã lưu: nếu KHÔNG bật chờ thì service/thông báo phải tắt.
     var gateOn by remember { mutableStateOf(PointerSettings.isStandbyOn(context)) }
+    // Đồng bộ lại khi service tự đổi trạng thái (vd. bị kill rồi khôi phục) để hai nút không lệch.
+    LaunchedEffect(pointerRunning) {
+        if (!pointerRunning && gateOn && !PointerSettings.isStandbyOn(context)) gateOn = false
+    }
     // "Đang chờ" chỉ đúng khi service THẬT SỰ chạy — tránh cảnh nút ghi "Tắt" mà máy không chạy gì.
     val gateActive = gateOn && pointerRunning
     val notifGranted = remember {
@@ -272,6 +285,10 @@ private fun AppRoot(
                                 )
                             }
                         } else {
+                            // Hai chế độ loại trừ: bật con trỏ thì tắt chờ trước.
+                            PointerSettings.setStandbyOn(context, false)
+                            StandbyWatchdog.cancel(context)
+                            gateOn = false
                             HandPointerService.start(context)
                         }
                     },
@@ -305,12 +322,14 @@ private fun AppRoot(
                             HandPointerService.stopStandby(context)
                             gateOn = false
                         } else {
-                            // Chờ chỉ bật khi con trỏ chưa chạy (nếu con trỏ đang bật thì chỉ cập nhật cờ).
-                            if (!pointerState.active) {
-                                PointerSettings.setStandbyOn(context, true)
-                                HandPointerService.startStandby(context)
-                                StandbyWatchdog.schedule(context)
+                            // Hai chế độ loại trừ: bật chờ thì tắt con trỏ thủ công trước.
+                            if (pointerState.active) {
+                                PointerSettings.setPointerOn(context, false)
+                                HandPointerService.stop(context)
                             }
+                            PointerSettings.setStandbyOn(context, true)
+                            HandPointerService.startStandby(context)
+                            StandbyWatchdog.schedule(context)
                             gateOn = true
                         }
                     }

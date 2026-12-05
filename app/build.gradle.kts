@@ -17,8 +17,8 @@ android {
         applicationId = "vn.duymoicode.handcontrol"
         minSdk = 26
         targetSdk = 35
-        versionCode = 34
-        versionName = "0.3.4"
+        versionCode = 37
+        versionName = "0.3.7"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 

@@ -3,6 +3,24 @@
 Theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/). Phiên bản theo `versionName`,
 số build theo `versionCode`.
 
+## [0.3.7] — build 37
+
+### Sửa
+- **Camera mở nhưng không có con trỏ**: hai chỗ chặn khung hình khi `gate.state != ACTIVE`
+  (`handleSample()` và `main.post{}`). Chế độ thủ công suspend gate thành OFF nên bị chặn hết.
+  Thêm cờ `manual = isPointerOn && !isStandbyOn`.
+- **Con trỏ không tự ẩn khi bỏ tay**: `startTicker()` chỉ gọi trong nhánh gate → gọi thêm
+  trong `startPointer()`, ticker xử lý riêng nhánh thủ công.
+- **Nút "Bật chế độ chờ" không tối** khi con trỏ đang chạy: thiếu tham số `enabled`.
+- **Service tự chết sau ~5 giây**: nhánh `onStartCommand(null)` gọi `stopNow()` khi
+  `standbyOn=false`. Đổi thành khôi phục đúng chế độ đang bật.
+- **`startPointer()` dựng lại camera** mỗi lần ROM phát lại intent: thêm guard.
+
+### Thêm
+- `pointerOn` trong `PointerSettings` — sổ trạng thái riêng cho con trỏ thủ công, tách khỏi
+  chế độ chờ vì vòng đời khác nhau.
+- `onTaskRemoved`: vuốt app khỏi gần đây thì tắt con trỏ thủ công; chế độ chờ vẫn giữ.
+
 ## [0.3.4] — build 34
 
 ### Đổi

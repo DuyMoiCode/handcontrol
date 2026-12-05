@@ -143,9 +143,16 @@ class HandPointerService : Service(), SensorEventListener {
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         DiagnosticLogger.log(
-            "GATE", "app bị vuốt khỏi gần đây → giữ service",
-            "chạy nền=${PointerSettings.isBackgroundEnabled(this)} · standby=${PointerSettings.isStandbyOn(this)}"
+            "GATE", "app bị vuốt khỏi gần đây",
+            "chạy nền=${PointerSettings.isBackgroundEnabled(this)} · standby=${PointerSettings.isStandbyOn(this)} · thủ công=${PointerSettings.isPointerOn(this)}"
         )
+        // Con trỏ bật thủ công KHÔNG sống qua kill — đúng ý người dùng "kill app là tắt".
+        if (PointerSettings.isPointerOn(this) && !PointerSettings.isStandbyOn(this)) {
+            DiagnosticLogger.log("POINTER", "app bị kill → tắt con trỏ thủ công")
+            PointerSettings.setPointerOn(this, false)
+            shutdown()
+            return
+        }
         if (PointerSettings.isBackgroundEnabled(this)) {
             // ROM có thể gỡ listener cảm biến khi vuốt app → đăng ký lại NGAY để chế độ chờ
             // vẫn nhận sự kiện tiệm cận mà không cần người dùng vuốt thông báo để "kích hoạt lại".
@@ -194,17 +201,26 @@ class HandPointerService : Service(), SensorEventListener {
                 return START_STICKY
             }
             null -> {
-                // Hệ thống tự khởi động lại (START_STICKY): KHÔNG mở camera, chỉ chờ nếu đang bật chờ.
+                // Hệ thống phát lại intent rỗng (START_STICKY). KHÔNG được giết service ở đây:
+                // trước đây nhánh này stopNow() nên con trỏ thủ công chết sau ~5 giây.
                 PointerSettings.init(this)
-                if (PointerSettings.isStandbyOn(this)) enterStandby() else stopNow()
+                when {
+                    PointerSettings.isStandbyOn(this) -> enterStandby()
+                    PointerSettings.isPointerOn(this) -> startPointer()
+                    else -> stopNow()
+                }
                 return START_STICKY
             }
             else -> {
-                // Intent không phải ARM/STOP/TAP (ví dụ ACTION_START cũ bị ROM phát lại lúc khởi động
-                // lại): khi chế độ chờ đang bật thì luôn về chờ, không rơi vào chế độ thủ công —
-                // chính cái đó làm cảm biến im và buộc phải vuốt thông báo mới kích hoạt lại.
+                // ACTION_START: bật con trỏ thủ công. Chế độ chờ phải tắt trước (hai chế độ loại trừ).
                 PointerSettings.init(this)
-                if (PointerSettings.isStandbyOn(this)) enterStandby() else startPointer()
+                if (PointerSettings.isStandbyOn(this)) {
+                    // Đang chờ thì không bật thủ công đè — UI đã chặn, đây là chốt cuối.
+                    DiagnosticLogger.log("GATE", "đang chờ cảm biến → không bật con trỏ thủ công")
+                    enterStandby()
+                } else {
+                    startPointer()
+                }
                 return START_STICKY
             }
         }
@@ -215,19 +231,28 @@ class HandPointerService : Service(), SensorEventListener {
 
     private fun startPointer() {
         PointerSettings.init(this)
+        // Đã chạy rồi thì không dựng lại (ROM phát lại intent rỗng rất thường xuyên).
+        if (Phase0State.pointer.value.active && cameraOpen) {
+            PointerSettings.setPointerOn(this, true)
+            return
+        }
         readScreenSize()
         // Bật con trỏ bằng nút: KHÔNG dùng cảm biến trong lúc điều khiển thủ công.
         pauseGateForManual()
+        // Nhớ chế độ thủ công riêng: sống cùng app, kill app là tắt (khác chế độ chờ).
+        PointerSettings.setPointerOn(this, true)
         if (!Settings.canDrawOverlays(this)) {
             DiagnosticLogger.log("POINTER", "THIẾU quyền hiển thị trên ứng dụng khác → không vẽ được con trỏ")
             Phase0State.pointer.value = Phase0State.pointer.value.copy(
                 active = false,
                 error = "chưa cấp quyền hiển thị trên ứng dụng khác"
             )
+            PointerSettings.setPointerOn(this, false)
             return
         }
         addOverlay()
         startCamera()
+        startTicker()
         Phase0State.pointer.value = Phase0State.pointer.value.copy(active = true, error = null)
         val config = PointerSettings.config.value
         DiagnosticLogger.log(
@@ -397,6 +422,14 @@ class HandPointerService : Service(), SensorEventListener {
         val r = object : Runnable {
             override fun run() {
                 val now = SystemClock.uptimeMillis()
+                // Chế độ thủ công: gate OFF nhưng vẫn cần ẩn con trỏ khi bỏ tay.
+                val manual = PointerSettings.isPointerOn(this@HandPointerService) &&
+                    !PointerSettings.isStandbyOn(this@HandPointerService)
+                if (manual) {
+                    if (now - lastSampleAt > POINTER_HIDE_MS) hidePointerIfShown()
+                    main.postDelayed(this, 500L)
+                    return
+                }
                 when (gate.state) {
                     GateState.CHECKING -> execute(gate.tick(now))
                     GateState.ACTIVE -> {
@@ -580,14 +613,20 @@ class HandPointerService : Service(), SensorEventListener {
         lastSampleAt = sample.atMs
         val config = PointerSettings.config.value
 
+        // Chế độ THỦ CÔNG: gate đã suspend (state=OFF) nhưng vẫn phải vẽ con trỏ.
+        // Trước đây return sớm ở đây nên camera mở mà không có con trỏ.
+        val manual = PointerSettings.isPointerOn(this) && !PointerSettings.isStandbyOn(this)
+
         // Ở cửa sổ kiểm tra: chỉ hỏi "tay có xoè không", chưa vẽ con trỏ, chưa bơm chạm.
-        if (gate.state == GateState.CHECKING) {
+        if (!manual && gate.state == GateState.CHECKING) {
             val palm = OpenPalmDetector.check(sample.points)
             execute(gate.frame(palm.open, sample.atMs))
             if (gate.state != GateState.ACTIVE) return
         }
-        if (gate.state != GateState.ACTIVE) return
-        gate.handSeen(sample.atMs)
+        if (!manual) {
+            if (gate.state != GateState.ACTIVE) return
+            gate.handSeen(sample.atMs)
+        }
 
         val transform = PreviewTransform(
             previewMirror = config.mirrorPreview,
@@ -645,7 +684,9 @@ class HandPointerService : Service(), SensorEventListener {
 
         main.post {
             // Camera có thể đã đóng trong lúc khung này đang xử lý → không được bật lại trạng thái.
-            if (gate.state != GateState.ACTIVE) return@post
+            // Chế độ thủ công: gate OFF là bình thường, vẫn phải vẽ.
+            if (!manual && gate.state != GateState.ACTIVE) return@post
+            if (overlay == null) addOverlay()
             moveOverlay(sx, sy, transition.state, activeFinger)
             Phase0State.pointer.value = Phase0State.pointer.value.copy(
                 active = true,
@@ -1050,6 +1091,7 @@ class HandPointerService : Service(), SensorEventListener {
         stopTicker()
         runCatching { sensorManager?.unregisterListener(this) }
         PointerSettings.setStandbyOn(this, false)
+        PointerSettings.setPointerOn(this, false)
         runCatching { analysis?.clearAnalyzer() }
         analysis = null
         runCatching { provider?.unbindAll() }

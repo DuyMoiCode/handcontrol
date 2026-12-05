@@ -165,7 +165,12 @@ fun PointerScreen(
                 color = if (a11yEnabled) Good else Bad
             )
             ButtonRow {
-                ActionButton(if (gateOn) "Tắt chế độ chờ" else "Bật chế độ chờ", onClick = onToggleGate)
+                ActionButton(
+                    if (gateOn) "Tắt chế độ chờ" else "Bật chế độ chờ",
+                    // Loại trừ với con trỏ thủ công: đang bật con trỏ thì không bật chờ.
+                    enabled = gateOn || !snapshot.active,
+                    onClick = onToggleGate
+                )
             }
             if (gateOn) {
                 Text(
@@ -211,8 +216,7 @@ fun PointerScreen(
             ButtonRow(topPadding = 6) {
                 ActionButton(
                     "Bật con trỏ",
-                    // Nếu chế độ chờ (standby) đang chạy thì không bắt đầu chạy đè,
-                    // chờ trạng thái standby đúng trước.
+                    // Loại trừ với chế độ chờ: đang chờ thì không bật thủ công.
                     enabled = !snapshot.active && !gateOn && hasCamera && overlayGranted,
                     primary = true,
                     onClick = onStart
